@@ -11,36 +11,68 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" />
   <style>
     :root {
-      --green:        #22c55e;
-      --green-bright: #4ade80;
-      --green-dark:   #16a34a;
-      --green-dim:    rgba(34, 197, 94, 0.12);
-      --green-border: rgba(34, 197, 94, 0.22);
-      --card-bg:      rgba(4, 20, 10, 0.75);
-      --muted:        #4d7a5d;
-      --text:         #f0fdf4;
-      --text-dim:     rgba(240, 253, 244, 0.68);
+      /* ─── Palette ───
+         RGB triples so any transparency can be derived from them.
+         Swap these five lines to try a different scheme. */
+      --c-ink:    13, 19, 33;     /* ink black        #0d1321 */
+      --c-space:  29, 45, 68;     /* deep space blue  #1d2d44 */
+      --c-purple: 154, 13, 245;   /* purple x11       #9a0df5 */
+      --c-plum:   249, 185, 242;  /* plum             #f9b9f2 */
+      --c-egg:    240, 235, 216;  /* eggshell         #f0ebd8 */
 
-      --reveal-glow:        rgba(34, 197, 94, 0.55);
-      --reveal-glow-bright: rgba(134, 239, 172, 0.85);
-      --reveal-cover:       rgba(6, 30, 14, 0.97);
+      /* ─── Roles: what each palette colour is used for ─── */
+      --bg-rgb:        var(--c-ink);     /* page background */
+      --surface-rgb:   var(--c-space);   /* cards and panels */
+      --accent-rgb:    var(--c-purple);  /* fills, outlines, glows (too dark for small text) */
+      --highlight-rgb: var(--c-plum);    /* coloured text and icons */
+      --text-rgb:      var(--c-egg);     /* headings and body text */
+
+      --bg:          rgb(var(--bg-rgb));
+      --surface:     rgb(var(--surface-rgb));
+      --accent:      rgb(var(--accent-rgb));
+      --highlight:   rgb(var(--highlight-rgb));
+      --text:        rgb(var(--text-rgb));
+      --text-dim:    rgba(var(--text-rgb), 0.72);
+      --muted:       rgba(var(--text-rgb), 0.55);
+      --line:        rgba(var(--accent-rgb), 0.42);
+      --line-strong: rgba(var(--accent-rgb), 0.9);
+      --card-bg:     rgba(var(--surface-rgb), 0.55);
+
+      /* ─── Shape ───
+         Chips (cards, buttons, panels, icons) have their top-left and
+         bottom-right corners cut, like an IC package. Labels stay rectangular. */
+      --cut-lg:    18px;  /* cards */
+      --cut-md:    10px;  /* buttons, panels, icons */
+      --radius-sm: 3px;   /* tags, pills, small buttons */
+
+      --reveal-glow:        rgba(var(--accent-rgb), 0.55);
+      --reveal-glow-bright: rgba(var(--highlight-rgb), 0.85);
+      --reveal-cover:       rgba(var(--surface-rgb), 0.97);
       --reveal-d:           0ms;
     }
 
-    html { background: #020c05; overflow-x: hidden; }
+    html { background: var(--bg); overflow-x: hidden; }
     * { scroll-behavior: smooth; box-sizing: border-box; }
 
-    /* ─── Global dark-green base ─── */
+    /* ─── Global base ─── */
     body {
       font-family: 'Inter', sans-serif;
-      background: #020c05;
+      background: var(--bg);
       background-image:
-        radial-gradient(ellipse 80% 60% at 20% 10%, rgba(5, 46, 22, 0.9) 0%, transparent 60%),
-        radial-gradient(ellipse 60% 50% at 80% 90%, rgba(3, 35, 16, 0.8) 0%, transparent 55%),
-        linear-gradient(160deg, #020c05 0%, #051508 45%, #020c05 100%);
+        radial-gradient(ellipse 80% 60% at 20% 10%, rgba(var(--surface-rgb), 0.85) 0%, transparent 60%),
+        radial-gradient(ellipse 60% 50% at 80% 90%, rgba(var(--accent-rgb), 0.1) 0%, transparent 55%),
+        linear-gradient(160deg, var(--bg) 0%, rgba(var(--surface-rgb), 0.35) 45%, var(--bg) 100%);
       background-attachment: fixed;
       color: var(--text);
       min-height: 100vh;
+    }
+
+    ::selection { background: rgba(var(--accent-rgb), 0.6); color: var(--text); }
+
+    a:focus-visible,
+    button:focus-visible {
+      outline: 2px solid var(--highlight);
+      outline-offset: 3px;
     }
 
     /* ─── Circuit canvas (fixed behind everything) ─── */
@@ -51,46 +83,95 @@
       height: 100%;
       z-index: 0;
       pointer-events: none;
-      opacity: 0.35;
-    
+      opacity: 0.4;
     }
 
     /* All content sits above the canvas */
     .navbar, section, footer { position: relative; z-index: 1; }
 
+    /* ─── Chip shape ───
+       clip-path cuts the top-left and bottom-right corners (--cut is the size). */
+    .glass-card,
+    .info-panel,
+    .btn-hero,
+    .project-icon,
+    .edu-icon,
+    .hero-profile-ring {
+      clip-path: polygon(
+        var(--cut, 10px) 0, 100% 0,
+        100% calc(100% - var(--cut, 10px)), calc(100% - var(--cut, 10px)) 100%,
+        0 100%, 0 var(--cut, 10px)
+      );
+    }
+
+    /* Outlined chips. A normal border draws the straight edges (borders always
+       land on whole pixels; a clipped 1px outline can vanish at fractional sizes).
+       A pseudo-element draws the two diagonal edges that the clip-path cuts away.
+       --frame is the outline colour; it is registered so hover can fade it. */
+    @property --frame {
+      syntax: '<color>';
+      inherits: true;
+      initial-value: transparent;
+    }
+
+    .glass-card,
+    .info-panel,
+    .btn-hero-cv {
+      border: 1px solid var(--frame);
+      transition: --frame 0.3s;
+    }
+
+    .glass-card::before,
+    .info-panel::before,
+    .btn-hero-cv::after {
+      content: '';
+      position: absolute;
+      inset: -1px; /* cover the border box, which is what the clip-path measures */
+      background:
+        linear-gradient(to bottom right, transparent 50%, var(--frame) 50% calc(50% + 1.2px), transparent calc(50% + 1.2px))
+          top left / var(--cut, 10px) var(--cut, 10px) no-repeat,
+        linear-gradient(to top left, transparent 50%, var(--frame) 50% calc(50% + 1.2px), transparent calc(50% + 1.2px))
+          bottom right / var(--cut, 10px) var(--cut, 10px) no-repeat;
+      pointer-events: none;
+    }
+
     /* ─── Navbar ─── */
     .navbar {
-      background: rgba(2, 12, 5, 0.92);
+      background: rgba(var(--bg-rgb), 0.88);
       backdrop-filter: blur(14px);
-      border-bottom: 1px solid var(--green-border);
+      border-bottom: 1px solid var(--line);
       z-index: 100;
     }
 
     .navbar-brand {
       font-weight: 700;
       font-size: 1.15rem;
-      color: #fff !important;
+      color: var(--text) !important;
       letter-spacing: 0.5px;
     }
 
-    .navbar-brand span { color: var(--green-bright); }
+    .navbar-brand span { color: var(--highlight); }
 
     .nav-link {
-      color: rgba(240, 253, 244, 0.65) !important;
+      color: var(--text-dim) !important;
       font-size: 0.875rem;
       font-weight: 500;
       padding: 0.4rem 0.9rem !important;
-      border-radius: 6px;
-      transition: all 0.2s;
+      border-radius: 0;
+      transition: color 0.2s, box-shadow 0.2s;
     }
 
     .nav-link:hover, .nav-link.active {
-      color: var(--green-bright) !important;
-      background: rgba(34, 197, 94, 0.1);
+      color: var(--highlight) !important;
+      box-shadow: inset 0 -2px 0 var(--accent);
     }
 
-    .navbar-toggler { border-color: var(--green-border); }
-    .navbar-toggler-icon { filter: invert(1) sepia(1) saturate(3) hue-rotate(100deg); }
+    @media (max-width: 991.98px) {
+      .nav-link:hover, .nav-link.active { box-shadow: inset 2px 0 0 var(--accent); }
+    }
+
+    .navbar-toggler { border-color: var(--line); border-radius: var(--radius-sm); }
+    .navbar-toggler-icon { filter: invert(1); }
 
     /* ─── Hero ─── */
     #hero {
@@ -106,38 +187,50 @@
       position: absolute;
       inset: 0;
       background:
-        radial-gradient(ellipse 55% 65% at 70% 50%, rgba(22, 163, 74, 0.07) 0%, transparent 65%),
-        radial-gradient(ellipse 40% 40% at 15% 80%, rgba(34, 197, 94, 0.05) 0%, transparent 60%);
+        radial-gradient(ellipse 55% 65% at 70% 50%, rgba(var(--accent-rgb), 0.1) 0%, transparent 65%),
+        radial-gradient(ellipse 40% 40% at 15% 80%, rgba(var(--highlight-rgb), 0.04) 0%, transparent 60%);
       pointer-events: none;
     }
 
     .hero-badge {
-      display: inline-block;
-      background: rgba(34, 197, 94, 0.12);
-      border: 1px solid rgba(34, 197, 94, 0.35);
-      color: var(--green-bright);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.55rem;
+      background: rgba(var(--accent-rgb), 0.16);
+      border: 1px solid rgba(var(--accent-rgb), 0.5);
+      color: var(--highlight);
       font-size: 0.75rem;
       font-weight: 600;
       letter-spacing: 2px;
       text-transform: uppercase;
-      padding: 0.35rem 1rem;
-      border-radius: 50px;
+      padding: 0.35rem 0.9rem;
+      border-radius: var(--radius-sm);
       margin-bottom: 1.25rem;
+    }
+
+    /* Status LED in front of the badge text */
+    .hero-badge::after {
+      content: '';
+      order: -1;
+      width: 6px;
+      height: 6px;
+      background: var(--highlight);
+      box-shadow: 0 0 8px rgba(var(--highlight-rgb), 0.8);
     }
 
     .hero-name {
       font-size: clamp(2.4rem, 6vw, 4rem);
       font-weight: 700;
-      color: #fff;
+      color: var(--text);
       line-height: 1.1;
       margin-bottom: 0.75rem;
     }
 
-    .hero-name span { color: var(--green-bright); }
+    .hero-name span { color: var(--highlight); }
 
     .hero-subtitle {
       font-size: 1.1rem;
-      color: rgba(134, 239, 172, 0.8);
+      color: rgba(var(--highlight-rgb), 0.85);
       font-weight: 400;
       margin-bottom: 1.5rem;
     }
@@ -161,91 +254,141 @@
       display: inline-flex;
       align-items: center;
       gap: 0.4rem;
-      color: rgba(240, 253, 244, 0.65);
+      color: var(--text-dim);
       font-size: 0.8rem;
       text-decoration: none;
-      background: rgba(34, 197, 94, 0.06);
-      border: 1px solid rgba(34, 197, 94, 0.2);
+      background: rgba(var(--surface-rgb), 0.6);
+      border: 1px solid rgba(var(--text-rgb), 0.14);
       padding: 0.35rem 0.85rem;
-      border-radius: 50px;
-      transition: all 0.2s;
+      border-radius: var(--radius-sm);
+      transition: color 0.2s, background 0.2s, border-color 0.2s;
     }
 
     .hero-contacts a:hover {
-      color: var(--green-bright);
-      background: rgba(34, 197, 94, 0.14);
-      border-color: rgba(34, 197, 94, 0.45);
+      color: var(--highlight);
+      background: rgba(var(--accent-rgb), 0.16);
+      border-color: rgba(var(--accent-rgb), 0.6);
     }
 
     .btn-hero {
-      background: var(--green-dark);
-      color: #fff;
-      border: none;
+      --cut: var(--cut-md);
+      position: relative;
+      background: var(--accent);
+      color: var(--text);
+      border: 1px solid transparent; /* same size as the outlined CV button */
       padding: 0.72rem 1.9rem;
-      border-radius: 8px;
       font-weight: 600;
       font-size: 0.9rem;
       text-decoration: none;
       display: inline-flex;
       align-items: center;
       gap: 0.4rem;
-      transition: all 0.25s;
-      box-shadow: 0 4px 22px rgba(22, 163, 74, 0.35);
+      transition: background 0.25s, color 0.25s, transform 0.25s, --frame 0.25s;
     }
 
     .btn-hero:hover {
-      background: var(--green);
-      color: #fff;
+      background: var(--highlight);
+      color: var(--bg);
       transform: translateY(-2px);
-      box-shadow: 0 8px 28px rgba(34, 197, 94, 0.45);
     }
 
-    /* Secondary CV button — distinct outlined / amber accent */
+    /* The cut corners would clip an outside outline, so draw focus inside */
+    .btn-hero:focus-visible { outline-color: var(--text); outline-offset: -6px; }
+
+    /* Secondary CV button: outlined chip */
     .btn-hero-cv {
+      --frame: rgba(var(--accent-rgb), 0.75);
+      border-color: var(--frame);
       background: transparent;
-      color: var(--green-bright);
-      border: 1px solid var(--green-border);
-      box-shadow: none;
+      color: var(--highlight);
     }
 
     .btn-hero-cv:hover {
-      background: rgba(34, 197, 94, 0.12);
-      color: #fff;
-      border-color: rgba(34, 197, 94, 0.55);
-      transform: translateY(-2px);
-      box-shadow: 0 8px 28px rgba(34, 197, 94, 0.25);
+      --frame: var(--highlight);
+      background: rgba(var(--accent-rgb), 0.18);
+      color: var(--text);
     }
 
+    /* Profile photo as a chip with pins on both sides */
     .hero-profile-wrapper {
+      --chip: 260px;
       display: flex;
       justify-content: center;
       align-items: center;
+      position: relative;
+    }
+
+    .hero-profile-wrapper::before {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: calc(var(--chip) + 36px);
+      height: 174px; /* 8 pins: 7 × 24px pitch + one 6px pin */
+      transform: translate(-50%, -50%);
+      background:
+        repeating-linear-gradient(to bottom, rgba(var(--accent-rgb), 0.8) 0 6px, transparent 6px 24px) left center / 18px 100% no-repeat,
+        repeating-linear-gradient(to bottom, rgba(var(--accent-rgb), 0.8) 0 6px, transparent 6px 24px) right center / 18px 100% no-repeat;
+      pointer-events: none;
+    }
+
+    .hero-profile-wrapper::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: calc(var(--chip) * 1.6);
+      height: calc(var(--chip) * 1.6);
+      transform: translate(-50%, -50%);
+      background: radial-gradient(circle, rgba(var(--accent-rgb), 0.28) 0%, transparent 62%);
+      pointer-events: none;
+      z-index: -1;
     }
 
     .hero-profile-ring {
-      width: 260px;
-      height: 260px;
-      border-radius: 50%;
-      border: 4px solid var(--green-border);
-      box-shadow: 0 0 60px rgba(34, 197, 94, 0.25), 0 0 120px rgba(34, 197, 94, 0.1);
+      --cut: 30px;
+      position: relative;
+      z-index: 1;
+      width: var(--chip);
+      height: var(--chip);
+      background: var(--surface);
+    }
+
+    /* 3px gradient outline: the chip's polygon with a smaller one cut out
+       (the photo is a fixed whole-pixel size, so no edge can drop out) */
+    .hero-profile-ring::after {
+      --bw: 3px;
+      --cx: calc(var(--cut) + var(--bw) * 0.4142);
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      background: linear-gradient(135deg, var(--highlight), var(--accent) 55%);
+      clip-path: polygon(evenodd,
+        var(--cut) 0, 100% 0,
+        100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%,
+        0 100%, 0 var(--cut), var(--cut) 0,
+        var(--cx) var(--bw), calc(100% - var(--bw)) var(--bw),
+        calc(100% - var(--bw)) calc(100% - var(--cx)), calc(100% - var(--cx)) calc(100% - var(--bw)),
+        var(--bw) calc(100% - var(--bw)), var(--bw) var(--cx), var(--cx) var(--bw)
+      );
+      pointer-events: none;
     }
 
     .hero-avatar-placeholder {
       width: 100%;
       height: 100%;
-      border-radius: 50%;
-      background: linear-gradient(135deg, #052e16, #020c05);
+      background: linear-gradient(135deg, var(--surface), var(--bg));
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 5rem;
-      color: rgba(74, 222, 128, 0.45);
+      color: rgba(var(--highlight-rgb), 0.45);
     }
 
     .hero-avatar-photo {
       width: 100%;
       height: 100%;
-      border-radius: 50%;
       object-fit: cover;
       display: block;
     }
@@ -256,7 +399,7 @@
       font-weight: 700;
       letter-spacing: 2.5px;
       text-transform: uppercase;
-      color: var(--green);
+      color: var(--highlight);
       margin-bottom: 0.45rem;
     }
 
@@ -267,45 +410,63 @@
       margin-bottom: 0.5rem;
     }
 
+    /* A circuit trace ending in a solder pad */
     .section-divider {
-      width: 48px;
-      height: 3px;
-      background: linear-gradient(90deg, var(--green), var(--green-bright));
-      border-radius: 2px;
+      position: relative;
+      width: 64px;
+      height: 2px;
+      background: linear-gradient(90deg, var(--accent), var(--highlight));
       margin-bottom: 2.5rem;
-      box-shadow: 0 0 10px rgba(34, 197, 94, 0.5);
+    }
+
+    .section-divider::after {
+      content: '';
+      position: absolute;
+      left: 100%;
+      top: 50%;
+      width: 10px;
+      height: 10px;
+      transform: translateY(-50%);
+      border: 2px solid var(--highlight);
+      border-radius: 50%;
     }
 
     /* ─── Section alternating tints ─── */
-    #projects   { background: rgba(2, 14, 7, 0.5); }
+    #projects   { background: rgba(var(--bg-rgb), 0.5); }
     #stack      { background: transparent; }
-    #education  { background: rgba(2, 14, 7, 0.5); }
+    #education  { background: rgba(var(--bg-rgb), 0.5); }
 
-    /* ─── Glassmorphism card base ─── */
+    /* ─── Glass card base ─── */
     .glass-card {
+      --cut: var(--cut-lg);
+      --frame: var(--line);
+      position: relative;
       background: var(--card-bg);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
-      border: 1px solid var(--green-border);
-      border-radius: 16px;
-      transition: transform 0.3s, box-shadow 0.3s, border-color 0.3s;
+      transition: transform 0.3s, box-shadow 0.3s, --frame 0.3s;
+    }
+
+    /* Once revealed, drop the reveal transition (and its stagger delay) so hover responds at once */
+    .glass-card[data-reveal-state="loaded"] {
+      transition: transform 0.3s, box-shadow 0.3s, --frame 0.3s;
     }
 
     .glass-card:hover {
+      --frame: var(--line-strong);
       transform: translateY(-3px);
-      box-shadow: 0 14px 48px rgba(34, 197, 94, 0.12);
-      border-color: rgba(34, 197, 94, 0.42);
+      box-shadow: inset 0 0 48px rgba(var(--accent-rgb), 0.12);
     }
 
     /* ─── Tags ─── */
     .tag {
       font-size: 0.7rem;
       font-weight: 500;
-      padding: 0.18rem 0.6rem;
-      border-radius: 50px;
-      background: rgba(34, 197, 94, 0.1);
-      color: var(--green-bright);
-      border: 1px solid rgba(34, 197, 94, 0.22);
+      padding: 0.18rem 0.55rem;
+      border-radius: var(--radius-sm);
+      background: rgba(var(--accent-rgb), 0.14);
+      color: var(--highlight);
+      border: 1px solid rgba(var(--accent-rgb), 0.38);
     }
 
     /* ─── Project cards ─── */
@@ -317,17 +478,16 @@
     }
 
     .project-icon {
+      --cut: var(--cut-md);
       width: 48px;
       height: 48px;
-      border-radius: 12px;
-      background: rgba(34, 197, 94, 0.1);
-      border: 1px solid rgba(34, 197, 94, 0.2);
+      background: rgba(var(--accent-rgb), 0.22);
       display: flex;
       align-items: center;
       justify-content: center;
       font-size: 1.35rem;
       margin-bottom: 1rem;
-      color: var(--green-bright);
+      color: var(--highlight);
     }
 
     /* ─── Project card image carousel ─── */
@@ -335,11 +495,11 @@
       position: relative;
       width: 100%;
       aspect-ratio: 16 / 10;
-      border-radius: 12px;
+      border-radius: 4px;
       overflow: hidden;
       margin-bottom: 1rem;
-      border: 1px solid var(--green-border);
-      background: rgba(2, 12, 5, 0.6);
+      border: 1px solid var(--line);
+      background: rgba(var(--bg-rgb), 0.6);
     }
 
     .carousel-track {
@@ -368,22 +528,22 @@
       transform: translateY(-50%);
       width: 30px;
       height: 30px;
-      border: none;
-      border-radius: 50%;
-      background: rgba(2, 12, 5, 0.7);
-      border: 1px solid var(--green-border);
-      color: var(--green-bright);
+      border-radius: var(--radius-sm);
+      background: rgba(var(--bg-rgb), 0.75);
+      border: 1px solid var(--line);
+      color: var(--highlight);
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       opacity: 0;
-      transition: opacity 0.25s, background 0.2s;
+      transition: opacity 0.25s, background 0.2s, color 0.2s;
       z-index: 2;
     }
 
-    .project-media:hover .carousel-btn { opacity: 1; }
-    .carousel-btn:hover { background: var(--green-dark); color: #fff; }
+    .project-media:hover .carousel-btn,
+    .carousel-btn:focus-visible { opacity: 1; }
+    .carousel-btn:hover { background: var(--accent); color: var(--text); }
     .carousel-btn.prev { left: 8px; }
     .carousel-btn.next { right: 8px; }
 
@@ -392,28 +552,29 @@
 
     .carousel-dots {
       position: absolute;
-      bottom: 8px;
+      bottom: 4px;
       left: 0; right: 0;
       display: flex;
       justify-content: center;
-      gap: 6px;
+      gap: 5px;
       z-index: 2;
     }
 
     .project-media[data-single] .carousel-dots { display: none; }
 
+    /* Dots are short bars; padding keeps the click area bigger than the bar */
     .carousel-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
+      width: 12px;
+      height: 15px;
       border: none;
-      padding: 0;
-      background: rgba(240, 253, 244, 0.35);
+      padding: 6px 0;
+      background: rgba(var(--text-rgb), 0.45);
+      background-clip: content-box;
       cursor: pointer;
-      transition: background 0.2s, transform 0.2s;
+      transition: background-color 0.2s, width 0.2s;
     }
 
-    .carousel-dot.active { background: var(--green-bright); transform: scale(1.25); }
+    .carousel-dot.active { background-color: var(--highlight); width: 22px; }
 
     /* ─── Lightbox overlay ─── */
     .lightbox {
@@ -423,7 +584,7 @@
       display: none;
       align-items: center;
       justify-content: center;
-      background: rgba(1, 6, 3, 0.92);
+      background: rgba(var(--bg-rgb), 0.94);
       backdrop-filter: blur(6px);
     }
 
@@ -432,19 +593,19 @@
     .lightbox img {
       max-width: 90vw;
       max-height: 82vh;
-      border-radius: 10px;
-      border: 1px solid var(--green-border);
+      border-radius: 4px;
+      border: 1px solid var(--line);
       box-shadow: 0 20px 80px rgba(0, 0, 0, 0.6);
     }
 
     .lightbox-btn {
       position: absolute;
-      background: rgba(2, 12, 5, 0.7);
-      border: 1px solid var(--green-border);
-      color: var(--green-bright);
+      background: rgba(var(--bg-rgb), 0.75);
+      border: 1px solid var(--line);
+      color: var(--highlight);
       width: 46px;
       height: 46px;
-      border-radius: 50%;
+      border-radius: var(--radius-sm);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -453,7 +614,7 @@
       transition: background 0.2s, color 0.2s;
     }
 
-    .lightbox-btn:hover { background: var(--green-dark); color: #fff; }
+    .lightbox-btn:hover { background: var(--accent); color: var(--text); }
     .lightbox-prev  { left: 4%; top: 50%; transform: translateY(-50%); }
     .lightbox-next  { right: 4%; top: 50%; transform: translateY(-50%); }
     .lightbox-close { top: 4%; right: 4%; }
@@ -487,7 +648,7 @@
       flex: 1;
     }
 
-    .project-desc strong { color: var(--green-bright); font-weight: 600; }
+    .project-desc strong { color: var(--highlight); font-weight: 600; }
 
     .project-tags {
       display: flex;
@@ -502,13 +663,13 @@
       gap: 0.3rem;
       font-size: 0.8rem;
       font-weight: 600;
-      color: var(--green);
+      color: var(--highlight);
       text-decoration: none;
       margin-top: 1rem;
       transition: gap 0.2s, color 0.2s;
     }
 
-    .project-link:hover { gap: 0.6rem; color: var(--green-bright); }
+    .project-link:hover { gap: 0.6rem; color: var(--text); }
 
     /* ─── Tech Stack ─── */
     .stack-segment {
@@ -537,20 +698,20 @@
       gap: 0.3rem;
       font-size: 0.78rem;
       font-weight: 500;
-      padding: 0.32rem 0.82rem;
-      border-radius: 50px;
+      padding: 0.32rem 0.75rem;
+      border-radius: var(--radius-sm);
       margin: 0.22rem;
-      transition: all 0.2s;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
       cursor: default;
     }
 
-    .skill-pill-backend  { background: rgba(37,99,235,0.15);  color: #93c5fd; border: 1px solid rgba(37,99,235,0.3);  }
-    .skill-pill-frontend { background: rgba(219,39,119,0.15); color: #f9a8d4; border: 1px solid rgba(219,39,119,0.3); }
-    .skill-pill-deploy   { background: rgba(34,197,94,0.1);   color: #86efac; border: 1px solid rgba(34,197,94,0.25); }
+    .skill-pill-backend  { background: var(--surface);                       color: var(--text);      border: 1px solid rgba(var(--text-rgb), 0.28); }
+    .skill-pill-frontend { background: rgba(var(--highlight-rgb), 0.12);     color: var(--highlight); border: 1px solid rgba(var(--highlight-rgb), 0.38); }
+    .skill-pill-deploy   { background: rgba(var(--accent-rgb), 0.28);        color: var(--text);      border: 1px solid rgba(var(--accent-rgb), 0.65); }
 
-    .skill-pill-backend:hover  { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
-    .skill-pill-frontend:hover { background: #be185d; color: #fff; border-color: #be185d; }
-    .skill-pill-deploy:hover   { background: var(--green-dark); color: #fff; border-color: var(--green-dark); }
+    .skill-pill-backend:hover  { background: var(--text);      color: var(--bg);   border-color: var(--text); }
+    .skill-pill-frontend:hover { background: var(--highlight); color: var(--bg);   border-color: var(--highlight); }
+    .skill-pill-deploy:hover   { background: var(--accent);    color: var(--text); border-color: var(--accent); }
 
     /* ─── Education ─── */
     .edu-card {
@@ -566,17 +727,16 @@
       top: -30px; right: -30px;
       width: 120px; height: 120px;
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(34, 197, 94, 0.08) 0%, transparent 70%);
+      background: radial-gradient(circle, rgba(var(--accent-rgb), 0.16) 0%, transparent 70%);
       pointer-events: none;
     }
 
     .edu-icon {
+      --cut: var(--cut-md);
       width: 48px;
       height: 48px;
       margin-bottom: 0.9rem;
-      border-radius: 12px;
-      background: rgba(240, 253, 244, 0.92);
-      border: 1px solid var(--green-border);
+      background: rgba(var(--text-rgb), 0.95);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -600,7 +760,7 @@
 
     .edu-institution {
       font-weight: 600;
-      color: var(--green);
+      color: var(--highlight);
       font-size: 0.9rem;
       margin-bottom: 0.25rem;
     }
@@ -611,21 +771,22 @@
       display: inline-flex;
       align-items: center;
       gap: 0.3rem;
-      background: rgba(34, 197, 94, 0.1);
-      color: var(--green-bright);
-      border: 1px solid rgba(34, 197, 94, 0.25);
+      background: rgba(var(--highlight-rgb), 0.12);
+      color: var(--highlight);
+      border: 1px solid rgba(var(--highlight-rgb), 0.38);
       font-size: 0.73rem;
       font-weight: 600;
-      padding: 0.22rem 0.7rem;
-      border-radius: 50px;
+      padding: 0.22rem 0.65rem;
+      border-radius: var(--radius-sm);
     }
 
     /* ─── Courses & languages panel ─── */
     .info-panel {
-      background: rgba(4, 20, 10, 0.65);
+      --cut: var(--cut-md);
+      --frame: var(--line);
+      position: relative;
+      background: rgba(var(--surface-rgb), 0.5);
       backdrop-filter: blur(10px);
-      border: 1px solid var(--green-border);
-      border-radius: 14px;
       padding: 1rem 1.25rem;
     }
 
@@ -634,13 +795,13 @@
       align-items: center;
       gap: 0.6rem;
       padding: 0.55rem 0;
-      border-bottom: 1px solid rgba(34, 197, 94, 0.1);
+      border-bottom: 1px solid rgba(var(--accent-rgb), 0.2);
       font-size: 0.86rem;
       color: var(--text-dim);
     }
 
     .course-item:last-child { border-bottom: none; }
-    .course-item i { color: var(--green); font-size: 0.95rem; flex-shrink: 0; }
+    .course-item i { color: var(--highlight); font-size: 0.95rem; flex-shrink: 0; }
 
     .courses-heading {
       font-weight: 700;
@@ -650,22 +811,22 @@
 
     /* ─── Footer ─── */
     footer {
-      background: rgba(1, 8, 4, 0.95);
-      border-top: 1px solid var(--green-border);
-      color: rgba(240, 253, 244, 0.38);
+      background: rgba(var(--bg-rgb), 0.95);
+      border-top: 1px solid var(--line);
+      color: var(--muted);
       font-size: 0.8rem;
       text-align: center;
       padding: 1.5rem;
     }
 
-    footer a { color: var(--green); text-decoration: none; transition: color 0.2s; }
-    footer a:hover { color: var(--green-bright); }
+    footer a { color: var(--highlight); text-decoration: none; transition: color 0.2s; }
+    footer a:hover { color: var(--text); }
 
     /* ─── Utility ─── */
     .py-6 { padding-top: 5rem; padding-bottom: 5rem; }
 
     /* ─── Reveal / entrance animation system ───
-       Stage 1 unloaded → Stage 2 silhouette (green glow) → Stage 3 loaded.
+       Stage 1 unloaded → Stage 2 silhouette (accent glow) → Stage 3 loaded.
        Real content stays in the DOM/layout at all times; an opaque overlay
        covers it until "loaded", so there is no layout shift and no content
        hidden from assistive tech. */
@@ -721,7 +882,8 @@
                  reveal-shimmer 1.6s linear infinite;
     }
 
-    [data-reveal][data-reveal-state="loaded"]::before {
+    /* Cards ("frame") use ::before for their corner outline, so leave theirs alone */
+    [data-reveal][data-reveal-state="loaded"]:not([data-reveal-type="frame"])::before {
       opacity: 0;
       animation: none;
     }
@@ -1017,7 +1179,7 @@
           <div class="project-card glass-card" style="border-style: dashed; opacity: 0.75;" data-reveal data-reveal-type="frame" data-reveal-group data-reveal-step="85">
             <div class="project-icon" style="opacity:0.6;" data-reveal data-reveal-type="icon"><i class="bi bi-plus-lg"></i></div>
             <div class="project-title" style="color: var(--muted);" data-reveal data-reveal-type="text">More coming soon</div>
-            <p class="project-desc" style="color: rgba(77,122,93,0.8);" data-reveal data-reveal-type="text">
+            <p class="project-desc" style="color: var(--muted);" data-reveal data-reveal-type="text">
               Currently working on new projects at Dalil al Holul and through the Tuwaig Academy bootcamp.
             </p>
           </div>
@@ -1126,7 +1288,7 @@
             <div class="edu-institution" data-reveal data-reveal-type="text">Tuwaiq Academy</div>
             <div class="edu-meta" data-reveal data-reveal-type="text"><i class="bi bi-geo-alt me-1"></i>Riyadh, Riyadh &nbsp;·&nbsp; <i class="bi bi-calendar3 me-1"></i>2026 February – May</div>
             <!--
-            <span class="edu-badge" style="background:rgba(234,179,8,0.1);color:#fde047;border-color:rgba(234,179,8,0.3);">
+            <span class="edu-badge">
               <i class="bi bi-lightning-fill"></i>Currently enrolled
             </span>
             -->
@@ -1208,13 +1370,25 @@
     const TH = 820;
     const GRID = 48;   /* circuit grid cell size */
 
+    /* Colours come from the stylesheet's role variables, so the circuit follows the palette */
+    const rootStyle = getComputedStyle(document.documentElement);
+    const ACCENT    = rootStyle.getPropertyValue('--accent-rgb').trim();
+    const HIGHLIGHT = rootStyle.getPropertyValue('--highlight-rgb').trim();
+    const TEXT      = rootStyle.getPropertyValue('--text-rgb').trim();
+    const TRACE_COLOR      = `rgba(${ACCENT}, 0.22)`;
+    const NODE_COLOR       = `rgba(${ACCENT}, 0.45)`;
+    const PULSE_INNER      = `rgba(${HIGHLIGHT}, 0.95)`;
+    const PULSE_MID        = `rgba(${HIGHLIGHT}, 0.5)`;
+    const PULSE_OUTER      = `rgba(${ACCENT}, 0)`;
+    const PULSE_CORE_COLOR = `rgba(${TEXT}, 0.9)`;
+
     /* ── Build one layer of circuit traces ── */
     function buildTraces() {
       const traces  = [];
       const pulses  = [];
       const cols    = Math.ceil(TW / GRID) + 2;
       const rows    = Math.ceil(TH / GRID) + 2;
-      const count   = 70;
+      const count   = 30;
 
       for (let i = 0; i < count; i++) {
         const pts = [];
@@ -1246,13 +1420,13 @@
 
         traces.push({ pts, len });
 
-        /* ~35% of traces get a traveling pulse */
-        if (Math.random() < 0.35) {
+        /* ~14% of traces get a traveling pulse */
+        if (Math.random() < 0.14) {
           pulses.push({
             traceIdx : traces.length - 1,
             t        : Math.random(),
-            speed    : 0.0006 + Math.random() * 0.0018,
-          });
+            speed: 0.0003 + Math.random() * 0.0009,     
+               });
         }
       }
 
@@ -1313,7 +1487,7 @@
 
     Layer.prototype._drawTile = function () {
       /* Traces */
-      ctx.strokeStyle = 'rgba(34, 197, 94, 0.13)';
+      ctx.strokeStyle = TRACE_COLOR;
       ctx.lineWidth   = 1;
 
       for (const { pts } of this.traces) {
@@ -1324,7 +1498,7 @@
       }
 
       /* Junction nodes */
-      ctx.fillStyle = 'rgba(34, 197, 94, 0.38)';
+      ctx.fillStyle = NODE_COLOR;
       for (const { pts } of this.traces) {
         for (const p of pts) {
           ctx.beginPath();
@@ -1339,9 +1513,9 @@
         const pos = tracePoint(tr.pts, tr.len, pulse.t);
 
         const g = ctx.createRadialGradient(pos.x, pos.y, 0, pos.x, pos.y, 9);
-        g.addColorStop(0,   'rgba(134, 239, 172, 0.95)');
-        g.addColorStop(0.3, 'rgba(74,  222, 128, 0.55)');
-        g.addColorStop(1,   'rgba(34,  197,  94, 0)');
+        g.addColorStop(0,   PULSE_INNER);
+        g.addColorStop(0.3, PULSE_MID);
+        g.addColorStop(1,   PULSE_OUTER);
 
         ctx.fillStyle = g;
         ctx.beginPath();
@@ -1349,7 +1523,7 @@
         ctx.fill();
 
         /* Bright core dot */
-        ctx.fillStyle = 'rgba(240, 253, 244, 0.9)';
+        ctx.fillStyle = PULSE_CORE_COLOR;
         ctx.beginPath();
         ctx.arc(pos.x, pos.y, 2, 0, Math.PI * 2);
         ctx.fill();
